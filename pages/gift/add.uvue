@@ -1,0 +1,303 @@
+<template>
+	<!-- 确认添加弹窗 -->
+	<view>
+		<up-popup :show="showConfirmPopup" mode="center">
+			<view class="popConfirm">
+				<text style="font-weight: bold; font-size: 50rpx; margin-bottom: 30rpx;"><uni-icons type="help"
+						color="#5CC9CA" size="30" />确认添加</text>
+				<text style="margin-bottom: 45rpx; font-size: 40rpx; margin-bottom: 20rpx;">点击取消返回，点击确认真正提交
+				</text>
+				<view class="buttonRow">
+					<up-button class="admitButton" @click="closeConfirmPopup">取消</up-button>
+					<up-button type="success" class="admitButton" @click="handleConfirm">确认</up-button>
+				</view>
+			</view>
+		</up-popup>
+	</view>
+	<!-- 添加礼物表单 -->
+	<view class="table">
+		<!-- <up-form labelPosition="left" :model="model"> -->
+		<!-- 礼物名称 -->
+		<up-form-item label="&nbsp;&nbsp;&nbsp;名称*" labelWidth="80">
+			<up-input v-model="form.title" placeholder="请输入礼物名称" border="surround" clearable></up-input>
+		</up-form-item>
+		<!-- 礼物图片 -->
+		<view class="inLine">
+			<text>礼物图片*</text>
+			<up-upload :source-type="['camera','album']" :capture="['camera','album']" :fileList="form.fileList1"
+				name="1" @afterRead="afterRead" @delete="deletePic" :maxCount="1" :previewFullImage="true"></up-upload>
+		</view>
+		<!-- 发布人 -->
+		<!-- <up-form-item label="发布人*" labelWidth="80">
+			<up-input v-model="form.publisher" placeholder="请输入发布人姓名" border="surround" clearable></up-input>
+		</up-form-item> -->
+		<!-- 商品链接 -->
+		<up-form-item label="商品链接*" labelWidth="80">
+			<up-input v-model="form.commodity_url" placeholder="请输入帮我付链接" border="surround" clearable></up-input>
+		</up-form-item>
+		<!-- <up-form-item label="链接类型*" labelWidth="80">
+			<up-radio-group v-model="form.url_type">
+				<up-radio :customStyle="{marginRight: '16px'}" v-for="(item, index) in urlType" :key="index"
+					:label="item.name" :name="item.name">
+				</up-radio>
+			</up-radio-group>
+		</up-form-item>
+		<text>（0：点击复制链接（“帮我付”链接） 1：点击链接跳转）</text> -->
+		<!-- 所需数量 -->
+		<up-form-item label="&nbsp;&nbsp;&nbsp;数量*" labelWidth="80">
+			<up-input v-model="form.num" placeholder="请输入所需数量" border="surround" type="number" clearable></up-input>
+		</up-form-item>
+		<!-- 价格 -->
+		<up-form-item label="&nbsp;&nbsp;&nbsp;价格*" labelWidth="80">
+			<up-input v-model="form.price" placeholder="请输入礼物价格" border="surround" type="number" clearable></up-input>
+		</up-form-item>
+		<!-- 订单编号 -->
+		<!-- <up-form-item label="订单编号*" labelWidth="80">
+			<up-input v-model="form.order_id" placeholder="请输入订单编号" border="surround" clearable></up-input>
+		</up-form-item> -->
+		<!-- 简介 -->
+		<up-form-item label="简介*">
+			<textarea maxlength=-1 v-model="form.desc" placeholder="请输入礼物介绍"
+				style="border: 1px solid #a6a6a6; border-radius: 10rpx; padding:15rpx; width: 550rpx;"
+				height="200"></textarea>
+		</up-form-item>
+		<!-- 简介图片 -->
+		<view class="inLine">
+			<text>简介图片*</text>
+			<up-upload :source-type="['camera','album']" :capture="['camera','album']" :fileList="form.fileList2"
+				name="2" @afterRead="afterRead" @delete="deletePic" mutiple :maxCount="9"
+				:previewFullImage="true"></up-upload>
+		</view>
+		<up-button type="success" style="margin-top: 30rpx;" @click="handleClick">确认添加</up-button>
+		<!-- </up-form> -->
+		<!-- <text selectable style="width:100%">{{form.cover_url}}</text>
+		<text selectable style="width:100%">{{form.fileList2}}</text>
+		<text selectable style="width:100%">{{form.desc_url}}</text> -->
+	</view>
+</template>
+
+<script>
+	import giftAPI from '@/utils/services/gift.js';
+	export default {
+		data() {
+			return {
+				form: {
+					title: '',
+					//publisher: '',
+					commodity_url: '',
+					//url_type: 0,
+					num: undefined,
+					price: undefined,
+					//order_id: '',
+					desc: '',
+					fileList1: [],//cover_url
+					cover_url: '',
+					fileList2: [],//desc_url
+					desc_url: [],
+				},
+				// urlType: [{
+				// 	name: 0,
+				// 	disabled: false
+				// },
+				// {
+				// 	name: 1,
+				// 	disabled: false
+				// }
+				// ],
+				showConfirmPopup: false,
+			};
+		},
+		methods: {
+			check() {
+				return this.form.title
+					&& (this.form.price !== undefined && this.form.price !== null)
+					&& this.form.desc
+					&& this.form.cover_url
+					&& this.form.commodity_url;
+				//&& this.form.order_id;
+			},
+			async handleClick() {
+				if (this.check()) {
+					this.openConfirmPopup();
+				} else if (!this.form.cover_url) {
+					uni.$u.toast('请重新上传礼物图片');
+				} else if (this.form.fileList2.length == 0) {
+					uni.$u.toast('请重新上传简介图片');
+				} else if (!this.form.title) {
+					uni.$u.toast('请填写礼物名称');
+					// } else if (!this.form.publisher) {
+					// 	uni.$u.toast('请填写发布人姓名');
+				} else if (!this.form.num) {
+					uni.$u.toast('请填写所需数量');
+				} else if (!this.form.commodity_url) {
+					uni.$u.toast('请填写礼物链接');
+				} else if (!this.form.price) {
+					uni.$u.toast('请填写礼物价格');
+				} else if (!this.form.desc) {
+					uni.$u.toast('请填写礼物介绍');
+					// } else if (!this.form.order_id) {
+					// 	uni.$u.toast('请填写订单编号');
+				}
+			},
+			async handleConfirm() {
+				this.closeConfirmPopup();
+				// for (let item of this.form.fileList2) {
+				// 	this.form.desc_url.push(item.thumb);
+				// }
+				this.form.num = parseInt(this.form.num);
+				this.form.price = parseFloat(this.form.price);
+				this.form.desc_url = this.form.desc_url.join(',');
+				let giftString = JSON.stringify(this.form);
+				const res = await giftAPI.addGift(giftString);
+				if (res.code == 20000) {
+					uni.showToast({
+						title: '礼物添加成功'
+					});
+					this.form.title = '';
+					//this.form.publisher = '';
+					this.form.commodity_url = '';
+					//this.form.url_type = 0;
+					this.form.num = undefined;
+					this.form.price = undefined;
+					this.form.desc = '';
+					//this.form.order_id = '';
+					this.form.fileList1 = [];//cover_url
+					this.form.cover_url = '';
+					this.form.fileList2 = [];//desc_url
+					this.form.desc_url = [];
+					uni.reLaunch({
+						url: '/pages/gift/add'//刷新
+					});
+				} else {
+					uni.$u.toast('礼物添加失败');
+				}
+			},
+			// 删除图片
+			deletePic(event) {
+				this.form[`fileList${event.name}`].splice(event.index, 1);
+				if (event.name == "1") {
+					this.form.cover_url = '';
+				} else {
+					this.form.desc_url = [];
+				}
+			},
+			// 新增图片
+			async afterRead(event) {
+				// 当设置 mutiple 为 true 时, file 为数组格式，否则为对象格式
+				let lists = [].concat(event.file)
+				let fileListLen = this.form[`fileList${event.name}`].length
+				lists.map((item) => {
+					this.form[`fileList${event.name}`].push({
+						...item,
+						status: 'uploading',
+						message: '上传中'
+					})
+				})
+				for (let i = 0; i < lists.length; i++) {
+					const result = await this.uploadFilePromise(lists[i].url, event.name)
+					let item = this.form[`fileList${event.name}`][fileListLen];
+					this.form[`fileList${event.name}`].splice(fileListLen, 1, Object.assign(item, {
+						status: 'success',
+						message: '',
+						url: result
+					}))
+					fileListLen++;
+				}
+			},
+			uploadFilePromise(url, name) {
+				return new Promise((resolve, reject) => {
+					let a = uni.uploadFile({
+						url: 'https://gift.kidolab.club/api/pub/upload/cover',
+						filePath: url,
+						name: 'file',
+						header: {
+							//'content-type': 'multipart/form-data'
+						},
+						formData: {
+							'type': 'image'
+						},
+						success: (res) => {
+							setTimeout(() => {
+								resolve(res.data.data);
+							}, 1000)
+							let data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+							if (data.code == 20000) {
+								if (name == "1") {
+									this.form.cover_url = data.data;
+								} else {
+									this.form.desc_url.push(data.data);
+								}
+							} else {
+								uni.$u.toast('图片上传失败');
+								if (name == "1") {
+									this.form.fileList1 = [];
+								} else {
+									this.form.fileList2 = [];
+								}
+							}
+						},
+						fail: err => {
+							reject(err)
+							uni.$u.toast('图片上传失败');
+							if (name == "1") {
+								this.form.fileList1 = [];
+							} else {
+								this.form.fileList2 = [];
+							}
+						}
+					});
+				})
+			},
+			openConfirmPopup() {
+				this.showConfirmPopup = true;
+			},
+			closeConfirmPopup() {
+				this.showConfirmPopup = false;
+			},
+		}
+	}
+</script>
+
+<style lang="scss" scoped>
+	text {
+		margin-right: 70rpx;
+	}
+
+	.table {
+		background: white;
+		padding: 50rpx;
+		width: 100%;
+		height: 100%;
+		margin-left: auto;
+		margin-right: auto;
+		overflow-y: auto;
+
+		.inLine {
+			padding-top: 30rpx;
+			display: flex;
+			flex-direction: row;
+			align-items: center;
+		}
+	}
+
+	.popConfirm {
+		width: 650rpx;
+		height: 430rpx;
+		display: flex;
+		padding: 25px;
+
+		.buttonRow {
+			display: flex;
+			flex-direction: row;
+			margin-top: 30rpx;
+
+			.admitButton {
+				font-size: 35rpx;
+				width: 230rpx;
+				height: 70rpx;
+				margin-left: 20rpx;
+				margin-right: 20rpx;
+			}
+		}
+	}
+</style>

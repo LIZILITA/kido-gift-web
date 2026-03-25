@@ -1,0 +1,866 @@
+<template>
+	<!-- <button @click="setToken">token</button> -->
+	<!-- 浮动按钮-->
+	<view>
+		<!-- 物流单号弹窗 -->
+		<up-popup :show="showLogisticsPopup" mode="center" @close="closeLogisticsPopup">
+			<view class="popUpUp">
+				<text style="font-weight: bold; font-size: 50rpx; margin-bottom: 20px;">提示</text>
+				<text style="margin-bottom: 20px; font-size: 35rpx;">请在“我赠送的礼物”页面，选择对应的礼物，进入详情页，在留言区留下物流单号。</text>
+				<text style="font-size: 35rpx;">示例：顺丰快递 SFxxxxxxxx</text>
+				<up-icon name="close" size="20" @click="closeLogisticsPopup" class="close"></up-icon>
+			</view>
+		</up-popup>
+	</view>
+	<view>
+		<!-- 联系学堂弹窗 -->
+		<up-popup :show="showContactPopup" mode="center" @close="closeContactPopup">
+			<view class="popUpDown">
+				<view class="left">
+					<text style="font-weight: bold; font-size: 40rpx; margin-bottom: 20px;">联系学堂</text>
+					<text style="font-size: 30rpx; margin-bottom: 20px; font-weight: bold;">长按二维码添加小助手微信</text>
+					<!-- <text style="font-size: 30rpx;">点击 <view @click="copyText"
+							style="font-size: 27rpx; color: #007aff; cursor: pointer; display: inline;">
+							这里</view>
+						复制学堂的收货地址</text> -->
+				</view>
+				<image class="qrCode" src="https://cdn.kidolab.club/qrCode.jpg"></image>
+				<up-icon name="close" size="20" @click="closeContactPopup" class="close"></up-icon>
+			</view>
+		</up-popup>
+	</view>
+	<view>
+		<!-- 物流单号按钮 -->
+		<!-- <up-image src="https://cdn.kidolab.club/iconNum.png" shape="circle" width="50px" height="50px" class="fabUp"
+			mode="aspectFit" @click="handleClick">
+		</up-image> -->
+		<!-- 联系学堂按钮 -->
+		<up-image src="https://cdn.kidolab.club/iconContact.png" shape="circle" width="50px" height="50px"
+			class="fabDown" mode="aspectFit" @click="openContactPopup">
+		</up-image>
+	</view>
+	<!-- 轮播图 -->
+	<view class="banner">
+		<swiper indicator-dots circular indicator-color="rgba(255,255,255,0.4)"
+			indicator-active-color="rgba(255,255,255,0.8)" autoplay>
+			<swiper-item>
+				<image src="https://cdn.kidolab.club/17244267035r9eq6.jpeg" mode="aspectFill"></image>
+			</swiper-item>
+			<swiper-item>
+				<image src="https://cdn.kidolab.club/1724426796veqx2i.jpeg" mode="aspectFill"></image>
+			</swiper-item>
+			<swiper-item>
+				<image src="https://cdn.kidolab.club/1724426811y5khot.jpeg" mode="aspectFill"></image>
+			</swiper-item>
+			<swiper-item>
+				<image src="https://cdn.kidolab.club/1724426830wvcapt.jpeg" mode="aspectFill"></image>
+			</swiper-item>
+			<swiper-item>
+				<image src="https://cdn.kidolab.club/1727063597apte6q.jpeg" mode="aspectFill"></image>
+			</swiper-item>
+		</swiper>
+	</view>
+
+	<!-- 赠送用户 -->
+	<view class="gifter">
+		<view class="userTitle">
+			<uni-section title="礼物赠送" titleFontSize="30rpx" type="line"></uni-section>
+			<view style="color:grey; font-size:30rpx;">（{{totalUser}}人）</view>
+		</view>
+		<view class="avatar">
+			<view v-for="(claim, index) in claimList.slice(0,5)" :key="index" class="avatarItem"
+				@click="toggleBorder(index)">
+				<up-avatar :src="claim.avatar_url" :class="{ 'active-avatar': activeAvatar === (index) }"></up-avatar>
+				<image v-if="activeAvatar === (index)" src="https://cdn.kidolab.club/say.png" mode="aspectFit"
+					class="say">
+				</image>
+				<image v-if="activeAvatar !== (index)" src="https://cdn.kidolab.club/noSay.png" mode="aspectFit"
+					class="say">
+				</image>
+			</view>
+			<view class="arrow">
+				<navigator url="/pages/list/claim">
+					<up-icon name="arrow-right" color="#5CC9CA" size="28"></up-icon>
+				</navigator>
+				<image src="https://cdn.kidolab.club/noSay.png" mode="aspectFit" class="say"></image>
+			</view>
+		</view>
+		<view class="donation" style="font-size:35rpx;"><!-- class="donation" -->
+			<text>
+				<text style="font-weight: bold; display:inline;">{{claimList[activeAvatar].nick_name}}</text>
+				给实务学堂赠送了
+				<text style="font-weight: bold; display:inline;">{{claimList[activeAvatar].gift_name}}
+					x{{claimList[activeAvatar].num}}</text>
+			</text>
+		</view>
+	</view>
+
+	<!-- 介绍，礼物，进度 -->
+	<up-sticky customNavHeight="0" offsetTop="20rpx">
+		<view class="uni-padding-wrap">
+			<uni-segmented-control :current="current" :values="items" styleType="text" activeColor="#5CC9CA"
+				@clickItem="onClickItem" />
+		</view>
+	</up-sticky>
+
+	<!-- 三个分页 -->
+	<view class="down">
+		<!-- 介绍页面 -->
+		<view class="contentScroll" v-if="current === 0">
+			<!-- v1.0 -->
+			<!-- <text selectable class="content-text">
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;实务学堂是一个职业学习社区，为普通人提供高性价比的职业教育，开设职场新人营、青少年职前训练营，目前每年深度陪伴100余位年轻人走向职场，或获得更好职业发展。同时，聚集了100余位志愿者、每年400余位稳定的捐赠人，及大量志同道合的同行、伙伴、雇主等。联结珍贵的普通人、培养珍贵的普通人，是一个“珍贵的普通人”社群。
+			</text>
+			<text selectable class="content-text">
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为增加社群联结和活力，2024年6月以来，实务学堂开始升级改造线下公共空间（位于广州小洲村），让它更加开放舒适，可以满足不同社区成员不同场景的需求。
+			</text>
+			<image class="content-img" src="https://cdn.kidolab.club/1723805890d0mryo.jpeg" mode="widthFix" />
+			<text selectable class="img-text">
+				学堂志愿者钟坚设计的功能分区图
+			</text>
+			<text selectable class="content-text">
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;升级改造区域或系统包括：厨房和餐厅、图书室、青少年学员卧室和客厅、卫浴、防水等。
+			</text>
+			<image class="content-img" src="https://cdn.kidolab.club/1723806879lgvc0i.jpeg" mode="widthFix" />
+			<image class="content-img" src="https://cdn.kidolab.club/1723806899fefp13.jpeg" mode="widthFix" />
+			<image class="content-img" src="https://cdn.kidolab.club/1723806918h1dsrh.jpeg" mode="widthFix" />
+			<image class="content-img" src="https://cdn.kidolab.club/1723806935rtjepk.jpeg" mode="widthFix" />
+			<text selectable class="content-text">
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;因此，我们需要采购大量物资，特别邀请你加入实务学堂空间升级和社区建设，为新空间捐赠物资，让年轻人在广州有一个“家”，让珍贵的普通人有个相互支持、鼓舞的社区。
+			</text>
+			<text selectable class="content-text">
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;另，此次改造，同时也是作为学员的实践项目之一，我们已经完成了部分工作，绝大多数由学堂的老师、学员、志愿者合力完成，比如，刷漆、装黑板、铺地板、装书架......
+				也邀请朋友们有时间可以来学堂坐一坐、吃个饭，感受感受新的空间！再次谢谢大家的捐赠和支持！
+			</text>
+			<image class="content-img" src="https://cdn.kidolab.club/17243029900qnkl9.jpeg" mode="widthFix" />
+			<text selectable class="img-text" style="margin-bottom: 300rpx;">
+				完成改造的大厅，是不是很好看？
+			</text> -->
+			<!-- v2.0 -->
+			<!-- <text selectable class="content-text">
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;实务学堂是一个职业学习社区，为普通人提供高性价比的职业教育，开设职场新人营、青少年职前训练营，
+				支持青年和青少年独立自主，让他们在这个不确定的时代，找到确定的职业发展方向和目标。目前每年深度陪伴100余位年轻人走向职场，获得更好职业发展。
+				同时，聚集了100余位志愿者、每年400余位稳定的捐赠人，及大量志同道合的同行、伙伴、雇主等。联结珍贵的普通人、培养珍贵的普通人，是一个“珍贵的普通人”社群。
+			</text>
+			<text selectable class="content-text">
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;学堂的所有费用，除了收取学生小额的学费住宿费外，主要来自社会各界人士的捐赠。
+				我们尽可能把所有的捐赠都用在学生的学习和身心发展上，所以硬件设施相对简陋。为了给学生们一个相对安全舒适的学习环境，
+				2024年6月以来，实务学堂开始升级改造线下公共空间（位于广州小洲村），让它更加开放舒适，可以满足不同社区成员不同场景的需求。
+				改造后，无论是学生还是来参观的同行志愿者等都非常满意。
+			</text>
+			<text selectable class="content-text">
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;因经费有限，计划今年在去年改造的基础上，再做一些小的空间升级改造。
+				升级改造区域或系统包括：防蚊纱窗、门口地毯、生殖器模型、彩色打印机、触控一体机、绿植等。
+			</text>
+			<text selectable class="content-text">
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;因此，我们需要采购部分物资，特别邀请您加入实务学堂空间升级和社区建设，
+				为新空间捐赠物资，让学生们能更好的学习和生活，让每一位来宾都有更好的体验。
+			</text>
+			<text selectable class="content-text">
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们珍惜和感恩每一位捐赠人，正因为有您无私的支持，我们才能更好的帮助到更多的青少年和青年们。
+			</text>
+			<text selectable class="content-text" style="margin-bottom: 300rpx;">
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;诚挚邀请朋友们有时间可以来学堂坐一坐、吃个饭，感受感受新的空间。再次感恩大家的捐赠和支持！
+			</text> -->
+			<!-- v3.0 -->
+			<text selectable class="content-text">
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;实务学堂是一个职业教育社区。简单说，我们想为普通人提供一份扎实、用得上的职前教育，让年轻人在这个充满不确定的时代，能一步步找到自己确定的方向。
+			</text>
+			<text selectable class="content-text">
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;这里主要有“职场新人营”和“青少年职前训练营”。我们每年会陪伴一百多位年轻人，陪他们从迷茫到清晰，从依赖到独立，慢慢走向属于自己的职场和生活。这几年，我们也一点点聚集起了一个温暖的社群——一百多位志愿者、四百多位持续支持的捐赠人，还有许多认同我们的伙伴、同行和雇主。如果说学堂有什么特别的，可能就是这群人：我们联结“珍贵的普通人”，也努力培养“珍贵的普通人”。
+			</text>
+			<text selectable class="content-text">
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;学堂的运转，除了学员交的小额学费和住宿费，主要依靠社会各界朋友的支持。我们希望能把每一份支持，都实实在在地用在学生的成长上，所以硬件上一直比较朴素。为了让孩子们有一个更安全、更舒适的环境，从2024年6月开始，我们着手改造广州小洲村的线下空间。改造后，无论是学生还是来访的朋友，都觉得这里更开放、更自在了。
+			</text>
+			<text selectable class="content-text">
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;空间的优化，是一件持续的事。今年，我们希望在去年的基础上，再做一些细小的升级。比如：<br>
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;让空间更安全：补充防盗、防火、防水的必要设备。<br>
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;让生活更舒适：换上更密实的防蚊纱窗，更新老旧的沐浴设备。<br>
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;让学习更便利：添置稳固的书架、可用的二手电脑，还有让空间更有生机的绿植。<br>
+				这些看似琐碎，但对每天生活在这里的学员来说，却直接影响着他们的学习状态和生活品质。
+			</text>
+			<text selectable class="content-text">
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;因此，我们想邀请你，参与到学堂这次小小的空间升级中来。你捐赠的物资，会直接变成学员手中一本好读的书、一次舒服的热水澡、一个不被蚊虫打扰的夜晚，或是一堂更清晰的多媒体课。它们会让这个“家”更完整，也让每一位到来的人，感受到更多温暖。
+			</text>
+			<text selectable class="content-text">
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们始终记得，没有每一位捐赠人的托举，就没有学堂的今天。你们的支持，让我们能更安心、更专注地陪伴年轻人长大。
+			</text>
+			<text selectable class="content-text" style="margin-bottom: 300rpx;">
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;最后，也诚挚地邀请你：有空时，欢迎来学堂坐坐，吃顿便饭，亲眼看看这个被很多人共同守护的空间。它不完美，但足够真实、足够温暖。
+			</text>
+		</view>
+		<!-- 礼物页面 -->
+		<view v-if="current === 1">
+			<up-sticky customNavHeight="0">
+				<view class="choiceG">
+					<uni-segmented-control :current="currentG" :values="giftes" style-type="button"
+						active-color="#5CC9CA" @clickItem="onClickItemG" />
+				</view>
+			</up-sticky>
+		</view>
+		<scroll-view class="contentScroll" @scrolltolower="reachLower()" v-if="current === 1">
+			<view v-if="totalG===0">
+				<up-empty mode="data" icon="http://cdn.uviewui.com/uview/empty/data.png" />
+			</view>
+			<!-- 小助手添加礼物按钮 -->
+			<view v-if="isAdmin" style="width:600rpx; margin:30rpx; margin-left:auto; margin-right:auto;">
+				<navigator url="/pages/gift/add">
+					<up-button type="primary">添加礼物</up-button>
+				</navigator>
+			</view>
+			<up-waterfall v-model="giftList" ref="giftFlow">
+				<template v-slot:left="{leftList}">
+					<view class="present" v-for="(item) in leftList" :key="item.id">
+						<uni-badge v-if="item.status == 1" text="已认领" absolute="rightTop" :offset="[25, 15]"
+							size="normal" type="success">
+							<navigator :url="`/pages/gift/detail?id=${item.id}`">
+								<view class="itemImg">
+									<image :src="item.cover_url" mode="aspectFit"
+										style="filter:grayscale(0.4); width: 100%;height: 100%;">
+									</image>
+								</view>
+							</navigator>
+						</uni-badge>
+						<uni-badge v-else-if="item.status == 2 || item.status == 3 || item.status == 4" text="已赠送"
+							absolute="rightTop" :offset="[25, 15]" size="normal" type="success">
+							<navigator :url="`/pages/gift/detail?id=${item.id}`">
+								<view class="itemImg">
+									<image :src="item.cover_url" mode="aspectFit"
+										style="filter:grayscale(0.4); width: 100%;height: 100%;">
+									</image>
+								</view>
+							</navigator>
+						</uni-badge>
+						<view v-else>
+							<navigator :url="`/pages/gift/detail?id=${item.id}`">
+								<view class="itemImg">
+									<image :src="item.cover_url" mode="aspectFit" style="width: 100%;height: 100%;">
+									</image>
+								</view>
+							</navigator>
+						</view>
+						<view class="itemDetails">
+							<text style="font-size:30rpx; flex: 1; width:250rpx;">{{item.title}}</text>
+							<navigator :url="`/pages/gift/detail?id=${item.id}`">
+								<text style="font-size:20rpx; color:grey;">详情</text>
+							</navigator>
+							<navigator :url="`/pages/gift/detail?id=${item.id}`">
+								<up-icon name="arrow-right" color="grey" size="12" />
+							</navigator>
+						</view>
+					</view>
+				</template>
+				<template v-slot:right="{rightList}">
+					<view class="present" v-for="(item) in rightList" :key="item.id">
+						<uni-badge v-if="item.status == 1" text="已认领" absolute="rightTop" :offset="[25, 15]"
+							size="normal" type="success">
+							<navigator :url="`/pages/gift/detail?id=${item.id}`">
+								<view class="itemImg">
+									<image :src="item.cover_url" mode="aspectFit"
+										style="filter:grayscale(0.4); width: 100%;height: 100%;">
+									</image>
+								</view>
+							</navigator>
+						</uni-badge>
+						<uni-badge v-else-if="item.status == 2 || item.status == 3 || item.status == 4" text="已赠送"
+							absolute="rightTop" :offset="[25, 15]" size="normal" type="success">
+							<navigator :url="`/pages/gift/detail?id=${item.id}`">
+								<view class="itemImg">
+									<image :src="item.cover_url" mode="aspectFit"
+										style="filter:grayscale(0.4); width: 100%;height: 100%;">
+									</image>
+								</view>
+							</navigator>
+						</uni-badge>
+						<view v-else>
+							<navigator :url="`/pages/gift/detail?id=${item.id}`">
+								<view class="itemImg">
+									<image :src="item.cover_url" mode="aspectFit" style="width: 100%;height: 100%; }">
+									</image>
+								</view>
+							</navigator>
+						</view>
+						<view class="itemDetails">
+							<text style="font-size:30rpx; flex: 1; width:250rpx;">{{item.title}}</text>
+							<navigator :url="`/pages/gift/detail?id=${item.id}`">
+								<text style="font-size:20rpx; color:grey;">详情</text>
+							</navigator>
+							<navigator :url="`/pages/gift/detail?id=${item.id}`">
+								<up-icon name="arrow-right" color="grey" size="12" />
+							</navigator>
+						</view>
+					</view>
+				</template>
+			</up-waterfall>
+			<up-loadmore :status="statusG" :loading-text="loadingText" :loadmore-text="loadmoreText"
+				:nomore-text="nomoreText" :style="{ 'padding-bottom': statusG === 'nomore' ? '150px' : '0' }" />
+		</scroll-view>
+		<view v-if="current === 2">
+			<up-sticky customNavHeight="0">
+				<view class="choiceP">
+					<uni-segmented-control :current="currentP" :values="progress" style-type="button"
+						active-color="#5CC9CA" @clickItem="onClickItemP" />
+				</view>
+			</up-sticky>
+		</view>
+		<!-- 进度页面 -->
+		<scroll-view class="contentScroll" @scrolltolower="reachLower()" v-if="current === 2">
+			<view v-if="totalP===0">
+				<up-empty mode="list" icon="http://cdn.uviewui.com/uview/empty/message.png" />
+			</view>
+			<view v-for="(dynamic, index) in dynamicList" :key="index" style="margin-top: 15px;">
+				<navigator :url="`/pages/gift/detail?id=${dynamic.gift_id}&typ=${dynamic.typ}`">
+					<view v-if="dynamic.typ === 0" class="message">
+						<up-avatar :src="dynamic.avatar_url"></up-avatar>
+						<view class="middle">
+							<view class="middleUp">
+								<text style="font-weight: bold; font-size: 25rpx;">{{dynamic.nick_name}}
+									<text class="time">{{dynamic.create_time}}</text>
+								</text>
+							</view>
+							<text style="font-size: 25rpx;">给实务学堂赠送了
+								<text style="font-weight: bold; font-size: 25rpx; display:inline;">{{dynamic.gift_name}}
+									x{{dynamic.num}}</text>
+							</text>
+						</view>
+						<up-icon name="arrow-right" color="#5CC9CA" size="28" />
+					</view>
+				</navigator>
+				<navigator :url="`/pages/gift/detail?id=${dynamic.gift_id}&typ=${dynamic.typ}`">
+					<view v-if="dynamic.typ === 1" class="message">
+						<up-avatar :src="dynamic.avatar_url"></up-avatar>
+						<view class="middle">
+							<view class="middleUp">
+								<text style="font-weight: bold; font-size: 25rpx;">{{dynamic.nick_name}}
+									<text class="time">{{dynamic.create_time}}</text>
+								</text>
+							</view>
+							<text style="font-size: 25rpx;">{{dynamic.comment}}</text>
+						</view>
+						<up-icon name="arrow-right" color="#5CC9CA" size="28" />
+					</view>
+				</navigator>
+				<navigator :url="`/pages/gift/detail?id=${dynamic.gift_id}&typ=${dynamic.typ}`">
+					<view v-if="dynamic.typ === 2" class="message">
+						<up-avatar src="https://cdn.kidolab.club/kidolab.jpg"></up-avatar>
+						<view class="middle">
+							<view class="middleUp">
+								<text style="font-weight: bold; font-size: 25rpx;">实务学堂小助手
+									<text class="time">{{dynamic.create_time}}</text>
+								</text>
+							</view>
+							<text style="font-size: 25rpx;">实务学堂收到了<text
+									style="font-weight: bold; font-size: 25rpx; display:inline;">{{dynamic.nick_name}}</text>赠送的
+								<text style="font-weight: bold; font-size: 25rpx; display:inline;">{{dynamic.gift_name}}
+									x{{dynamic.num}}</text>
+							</text>
+						</view>
+						<up-icon name="arrow-right" color="#5CC9CA" size="28" />
+					</view>
+				</navigator>
+			</view>
+			<up-loadmore :status="statusP" :loading-text="loadingText" :loadmore-text="loadmoreText"
+				:nomore-text="nomoreText" :style="{ 'padding-bottom': statusP === 'nomore' ? '150px' : '0' }" />
+		</scroll-view>
+	</view>
+</template>
+
+<script>
+	import { guid } from '@/uni_modules/uview-plus';
+	import indexAPI from '@/utils/services/index.js';
+	import loginAPI from '@/utils/login.js';
+	import shareAPI from '@/utils/share.js';
+
+	const STATUS_MAP = {
+		'全部': 0,
+		'待赠送': 1,
+		'待付款': 2,
+		'已付款': 3,
+		'已发货': 4,
+		'已签收': 5,
+		'已赠送': 6,
+		'我的': 7
+	};
+
+	export default {
+		data() {
+			return {
+				//G:礼物
+				//P：进度
+				items: ['介绍', '礼物', '进度'],
+				progress: ['全部', '我的'],
+				giftList: [],
+				claimList: [],
+				dynamicList: [],
+				statusP: 'loadmore',
+				statusG: 'loadmore',
+				loadingText: '加载中',
+				loadmoreText: '加载更多',
+				nomoreText: ' ',
+				pageNumG: 0,
+				pageSizeG: 10,
+				pageNumP: 0,
+				pageSizeP: 5,
+				totalUser: 0,//total_claim
+				totalP: 0,
+				totalG: 0,
+				current: 1,
+				currentG: 0,
+				currentP: 0,
+				currentStatus: 0,
+				showContactPopup: false,
+				showLogisticsPopup: false,
+				activeAvatar: 0,
+				firstShow: true,
+				isAdmin: false,
+			}
+		},
+		computed: {
+			giftes() {
+				return this.isAdmin
+					? ['全部', '待赠送', '待付款', '已付款', '已发货', '已签收']
+					: ['全部', '待赠送', '待付款', '已赠送', '我的']
+			}
+		},
+		onShow() {
+			this.isAdmin = uni.getStorageSync("IS_ADMIN");
+			this.claimList = [];
+			this.getClaimList();
+			this.dynamicList = [];
+			this.pageNumP = 0;
+			this.getDynamicList();
+			if (!this.firstShow) {
+				this.$refs.giftFlow.clear();
+			}
+			this.giftList = [];
+			this.pageNumG = 0;
+			this.getGiftList(this.currentStatus);
+			this.firstShow = false;
+		},
+		async onLoad() {
+			await shareAPI.initWeixinShareConfig({
+				title: '实务学堂礼物墙｜来给我们送礼物吧',
+				desc: '谢谢你的支持，一起共建珍贵的普通人的社区',
+				imageUrl: 'https://cdn.kidolab.club/b3.jpg',
+			});
+		},
+		onReachBottom() {
+			this.refresh();
+		},
+		methods: {
+			refresh() {
+				if (this.current == 2) {
+					this.statusP = 'loading';
+					this.getDynamicList();
+					if ((this.pageNumP * this.pageSizeP) >= this.totalP) {
+						this.statusP = 'nomore';
+					} else {
+						this.statusP = 'loadmore';
+					}
+				} else if (this.current == 1) {
+					this.statusG = 'loading';
+					this.getGiftList(this.currentStatus);
+					if ((this.pageNumG * this.pageSizeG) >= this.totalG) {
+						this.statusG = 'nomore';
+					} else {
+						this.statusG = 'loadmore';
+					}
+				}
+			},
+			reachLower() {
+				this.refresh();
+			},
+			setToken() {
+				//uni.clearStorageSync();
+				uni.setStorageSync('IS_ADMIN', 'false');
+				uni.setStorageSync('TOKEN', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxNCwiZXhwIjoxNzY4NTc0MTEzLCJpYXQiOjE3Mzc0NzAxMTMsImlzcyI6ImtJZE8iLCJuYmYiOjE3Mzc0NzAxMTN9.bc8I8AU5BbVpqEK3BoRo2vm6M7Ch93wjs6VRvwUwnIU')
+			},
+			// handleClick() {
+			// 	if (uni.getStorageSync('TOKEN')) {
+			// 		this.openLogisticsPopup();
+			// 		this.toMine();
+			// 	} else {
+			// 		loginAPI.login()
+			// 	}
+			// },
+			// copyText() {
+			// 	uni.setClipboardData({
+			// 		data: '联系人：实务学堂\n电话：13392486840\n收件地址：广州市海珠区华洲街道小洲村瀛贤二街44号（实务学堂空间）',
+			// 		success: () => {
+			// 			uni.showToast({
+			// 				title: '地址复制成功'
+			// 			});
+			// 		},
+			// 		fail: (err) => {
+			// 			uni.showToast({
+			// 				title: '复制失败'
+			// 			});
+			// 			console.error('复制失败:', err);
+			// 		}
+			// 	});
+			// },
+			onClickItem(e) {
+				if (this.current !== e.currentIndex) {
+					this.current = e.currentIndex;
+				}
+			},
+			async onClickItemG(e) {
+				const tabName = this.giftes[e.currentIndex];
+				if (tabName === '我的' && !uni.getStorageSync('TOKEN')) {
+					await loginAPI.login();
+					if (!uni.getStorageSync('TOKEN')) return;
+				}
+				if (tabName === '待付款' && !uni.getStorageSync('TOKEN')) {
+					await loginAPI.login();
+					if (!uni.getStorageSync('TOKEN')) return;
+				}
+				if (this.isAdmin && ['已付款', '已发货', '已签收'].includes(tabName)) {
+					if (!uni.getStorageSync('IS_ADMIN')) {
+						uni.$u.toast('无权限访问');
+						return;
+					}
+				}
+				this.currentG = e.currentIndex;
+				const statusCode = STATUS_MAP[tabName] || 0;
+				this.currentStatus = statusCode;
+				console.log(this.currentStatus);
+				this.$refs.giftFlow.clear();
+				this.giftList = [];
+				this.pageNumG = 0;
+				this.getGiftList(this.currentStatus);
+			},
+			onClickItemP(e) {
+				if (e.currentIndex == 1 && !uni.getStorageSync('TOKEN')) {
+					loginAPI.login();
+				}
+				this.currentP = e.currentIndex;
+				this.dynamicList = [];
+				this.pageNumP = 0;
+				this.getDynamicList();
+			},
+			openContactPopup() {
+				uni.clearStorageSync();
+				this.showContactPopup = true;
+			},
+			openLogisticsPopup() {
+				this.showLogisticsPopup = true;
+			},
+			closeContactPopup() {
+				this.showContactPopup = false;
+			},
+			closeLogisticsPopup() {
+				this.showLogisticsPopup = false;
+			},
+			// toMine() {
+			// 	this.current = 1;
+			// 	let e = { currentIndex: 3 }
+			// 	this.onClickItemG(e);
+			// },
+			toggleBorder(index) {
+				this.activeAvatar = this.activeAvatar === index ? index : index;
+			},
+			async getGiftList(status) {
+				this.pageNumG += 1;
+				let user_id = 0;
+				if (status == 2 || status == 7) {
+					user_id = uni.getStorageSync('USER_ID');
+				}
+				let res = await indexAPI.getGiftList(this.pageNumG, this.pageSizeG, status, user_id)
+				if (!res.data.list[0]) {
+					if (this.pageNumG === 1) {
+						this.totalG = 0;
+					}
+				} else {
+					this.totalG = res.data.total_count;
+					res.data.list.map(item => {
+						this.giftList.push(item)
+					})
+				}
+			},
+			async getDynamicList() {
+				this.pageNumP += 1;
+				const user_id = uni.getStorageSync('USER_ID');
+				let res = await indexAPI.getDynamicList(this.pageNumP, this.pageSizeP, this.currentP, user_id)
+				if (!res.data.list[0]) {
+					if (this.pageNumP === 1) {
+						this.totalP = 0;
+					}
+				} else {
+					this.totalP = res.data.total_count;
+					res.data.list.map(item => {
+						this.dynamicList.push(item)
+					})
+				}
+			},
+			async getClaimList() {
+				let res = await indexAPI.getClaimList(1, 5)
+				if (!res.data.list[0]) {
+					//沒有更多数据
+				} else {
+					this.totalUser = res.data.total_user;
+					res.data.list.map(item => {
+						this.claimList.push(item)
+					})
+				}
+			}
+		}
+	}
+</script>
+
+<style lang="scss" scoped>
+	.fabUp {
+		display: flex;
+		z-index: 1000;
+		position: fixed;
+		bottom: 80px;
+		right: 20px;
+	}
+
+	.fabDown {
+		display: flex;
+		z-index: 1000;
+		position: fixed;
+		bottom: 20px;
+		right: 20px;
+	}
+
+	.banner {
+		padding: 20rpx 0;
+
+		swiper {
+			width: 100%;
+			height: 340rpx;
+
+			&-item {
+				width: 100%;
+				height: 100%;
+				padding: 0 20rpx;
+
+				image {
+					width: 100%;
+					height: 100%;
+					border-radius: 10rpx;
+				}
+			}
+		}
+	}
+
+	.gifter {
+		display: flex;
+		margin: 0 20rpx 20rpx 20rpx;
+		border-radius: 10rpx;
+		background: white;
+		padding-top: 15rpx;
+		padding-left: 20rpx;
+		padding-right: 20rpx;
+		padding-bottom: 0;
+
+		.userTitle {
+			display: flex;
+			flex-direction: row;
+			align-items: center;
+		}
+
+		.avatar {
+			@include flex;
+			align-items: center;
+
+			.avatarItem {
+				margin-left: 20px;
+				align-items: center;
+
+				.active-avatar {
+					border: 2px solid orangered;
+				}
+
+				.say {
+					width: 20px;
+					height: 20px;
+				}
+			}
+
+			.arrow {
+				position: absolute;
+				right: 5px;
+
+				.say {
+					width: 20px;
+					height: 20px;
+				}
+			}
+		}
+
+		.donation {
+			background: #eeeeee;
+			border-radius: 10rpx;
+			margin-left: 20px;
+			margin-right: 20px;
+			margin-bottom: 20px;
+			margin-top: -5px;
+			padding: 10px;
+		}
+	}
+
+	.uni-padding-wrap {
+		padding: 0px 30px;
+		background: white;
+		margin: 0 20rpx 0 20rpx;
+		border-radius: 10rpx 10rpx 0 0;
+		height: 90rpx;
+	}
+
+	.down {
+		height: calc(100% - 110rpx);
+		margin-left: 20rpx;
+		margin-right: 20rpx;
+		padding-top: 20rpx;
+		border-radius: 0 0 10rpx 10rpx;
+		background: white;
+
+		.choiceG {
+			width: 70%;
+			margin-left: 30rpx;
+		}
+
+		.choiceP {
+			width: 25%;
+			margin-left: 30rpx;
+		}
+
+		.contentScroll {
+			width: 100%;
+			height: 100%;
+			display: flex;
+			padding-top: 20rpx;
+			padding-left: 20rpx;
+			padding-right: 20rpx;
+			overflow-y: auto;
+
+			.title-text {
+				line-height: 1.5;
+				font-weight: bold;
+				font-size: 30rpx;
+				margin-top: 30rpx;
+				margin-bottom: 15rpx;
+				margin-left: 20rpx;
+				margin-right: 20rpx;
+			}
+
+			.content-text {
+				line-height: 1.5;
+				font-size: 26rpx;
+				margin-top: 10rpx;
+				margin-bottom: 15rpx;
+				margin-left: 20rpx;
+				margin-right: 20rpx;
+			}
+
+			.content-img {
+				width: 100%;
+				padding-top: 10rpx;
+				padding-bottom: 5rpx;
+				padding-left: 20rpx;
+				padding-right: 20rpx;
+			}
+
+			.img-text {
+				font-size: 22rpx;
+				margin-bottom: 15rpx;
+				margin-left: auto;
+				margin-right: auto;
+				color: grey;
+			}
+
+			.present {
+				display: flex;
+				margin-top: 20px;
+				margin-left: 10px;
+				margin-right: 10px;
+				background: #eeeeee;
+				border-radius: 10rpx;
+				justify-content: space-between;
+
+				.itemImg {
+					margin: 10px;
+					height: 200rpx;
+					border-radius: 10rpx;
+					background-color: white;
+				}
+
+				.itemDetails {
+					padding-left: 10px;
+					padding-right: 10px;
+					padding-bottom: 10px;
+					display: flex;
+					flex-direction: row;
+					justify-content: space-between;
+					align-items: center;
+					width: 100%;
+				}
+			}
+		}
+	}
+
+	.close {
+		color: lightgrey;
+		position: absolute;
+		top: 30rpx;
+		right: 30rpx;
+	}
+
+	.popUpUp {
+		width: 600rpx;
+		height: 450rpx;
+		display: flex;
+		padding: 25px;
+		flex-direction: column;
+		justify-content: center;
+	}
+
+	.popUpDown {
+		width: 700rpx;
+		height: 300rpx;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: 25px;
+
+		.left {
+			flex: 1;
+		}
+
+		.qrCode {
+			margin-top: 40rpx;
+			width: 180rpx;
+			height: 180rpx;
+			margin-left: 20rpx;
+		}
+	}
+
+	.message {
+		padding-bottom: 25px;
+		width: 95%;
+		display: flex;
+		flex-direction: row;
+		border-bottom: 1px solid lightgray;
+		margin-left: auto;
+		margin-right: auto;
+
+		.middle {
+			margin-left: 10px;
+			width: 75%;
+
+			.middleUp {
+				margin-bottom: 10px;
+				margin-top: 5px;
+
+				.time {
+					font-weight: normal;
+					font-size: 20rpx;
+					color: gray;
+					margin-left: 5px;
+				}
+			}
+		}
+	}
+</style>

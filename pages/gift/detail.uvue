@@ -1,0 +1,801 @@
+<template>
+	<!-- 认领信息弹窗 -->
+	<up-popup :show="showAdmitPopup" mode="center">
+		<view class="popAdmin">
+			<text style="font-weight: bold; font-size: 40rpx; margin-bottom: 10px;">赠送说明</text>
+			<text style="font-size: 27rpx; color:grey; margin-bottom: 3px;">
+				1、这个礼物是由学堂运营人员在淘宝生成的“帮我付”订单，可直接付款，节省您的时间，也方便运营人员后续跟商家沟通。
+			</text>
+			<text style="font-size: 27rpx; color:grey; margin-bottom: 3px;">
+				2、请在下方确认和补全您的信息，方便我们与您联系。您的联系方式仅用于内部记录，不会对外公开。
+			</text>
+			<text style="font-size: 27rpx; color:grey; margin-bottom: 5px;">
+				3、成功付款后，您将会收到短信提示，订单的签收状态也会在第一时间反馈给您～
+			</text>
+			<!-- 昵称 -->
+			<up-form-item label="&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;昵称*" labelWidth="80">
+				<up-input v-model="form.claim.nick_name" placeholder="请输入" border="surround" clearable></up-input>
+			</up-form-item>
+			<!-- 手机号 -->
+			<up-form-item label="&nbsp;&nbsp;手机号*" labelWidth="80">
+				<up-input v-model="form.claim.phone" placeholder="请输入" border="surround" clearable></up-input>
+			</up-form-item>
+			<!-- 数量 -->
+			<!-- <up-form-item label="&nbsp;&nbsp;&nbsp;数量*" labelWidth="80">
+				<up-input v-model="form.claim.num" border="surround" disabled></up-input>
+			</up-form-item> -->
+			<!-- 姓名 -->
+			<up-form-item label="真实姓名" labelWidth="80">
+				<up-input v-model="form.claim.name" placeholder="请输入" border="surround" clearable></up-input>
+			</up-form-item>
+			<!-- 匿名赠送复选框 -->
+			<!-- <text style="font-size: 25rpx; color:grey; margin-bottom: 20rpx;">
+				注:收集姓名和手机号主要用于实务学堂内部记录,不会对外公开！仅昵称和头像会对外展示
+			</text> -->
+			<u-checkbox usedAlone :checked="form.claim.anonymity" label="&nbsp;&nbsp;匿名赠送(不公开展示微信昵称和头像)"
+				label-size="25rpx" name="anonymous" @change="checkboxChange"></u-checkbox>
+			<view class="buttonRow">
+				<up-button class="admitButton" @click="closeAdmitPopup">取消</up-button>
+				<up-button type="success" class="admitButton" @click="handleClick">提交并付款</up-button>
+			</view>
+		</view>
+	</up-popup>
+	<!-- 认领成功弹窗 -->
+	<!-- <up-popup :show="showSuccessPopup" mode="center">
+		<view class="popSuccess">
+			<text style="font-weight: bold; font-size: 45rpx; margin-bottom: 35rpx;"><uni-icons type="checkbox"
+					color="#5CC9CA" size="23" />&nbsp;&nbsp;提交成功</text>
+			<text v-if="gift.url_type == 1"
+				style="margin-bottom: 40rpx; font-size: 30rpx; margin-bottom: 20rpx;">联系人：实务学堂</text>
+			<text v-if="gift.url_type == 1" style="font-size: 30rpx; margin-bottom: 20rpx;">电话：13392486840</text>
+			<text v-if="gift.url_type == 1"
+				style="font-size: 30rpx; margin-bottom: 20rpx;">收件地址：广州市海珠区华洲街道小洲村瀛贤二街44号（实务学堂空间）</text>
+			<view v-if="gift.url_type == 1" @click="copyAddress()"
+				style="font-size: 30rpx; color: #007aff; cursor: pointer; display: inline;">
+				复制收货信息</view>
+			<uni-link v-if="gift.url_type == 1" :href="gift.commodity_url" showUnderLine="false">
+				<up-button type="success" class="admitButton1">跳转下单</up-button>
+			</uni-link>
+			<text v-if="gift.url_type == 0"
+				style="margin-bottom: 40rpx; font-size: 30rpx; margin-bottom: 20rpx;">谢谢你捐赠的礼物！</text>
+			<text v-if="gift.url_type == 0"
+				style="margin-bottom: 40rpx; font-size: 30rpx; margin-bottom: 20rpx;">点击下方“复制链接”后，打开淘宝即可查看捐赠礼物的订单详情，支付成功后，记得在留言区告诉我们呀～我们会在留言区同步礼物的使用情况～</text>
+			<view v-if="gift.url_type == 0">
+				<up-button type="success" class="admitButton1" style="height: 50rpx;"
+					@click="copyUrl()">复制链接</up-button>
+			</view>
+		</view>
+	</up-popup> -->
+	<!-- 小助手收到弹窗1 -->
+	<up-popup :show="showReceivePopup1" mode="center">
+		<view class="popSuccess">
+			<text style="font-weight: bold; font-size: 55rpx; margin-bottom: 35rpx;"><uni-icons type="help"
+					color="#5CC9CA" size="28" />&nbsp;&nbsp;确认收货</text>
+			<text
+				style="margin-bottom: 40rpx; font-size: 40rpx; margin-bottom: 20rpx;">点击确认收货后，系统会自动为您通知礼物赠送人。请务必确认已经收到！
+			</text>
+			<view class="buttonRow">
+				<up-button class="admitButton" @click="closeReceivePopup1">取消</up-button>
+				<up-button type="success" class="admitButton" @click="handleConfirm">确认</up-button>
+			</view>
+		</view>
+	</up-popup>
+	<!-- 小助手收到弹窗2 -->
+	<up-popup :show="showReceivePopup2" mode="center">
+		<view class="popSuccess">
+			<text style="font-weight: bold; font-size: 55rpx; margin-bottom: 35rpx;"><uni-icons type="checkbox"
+					color="#5CC9CA" size="28" />&nbsp;&nbsp;收货成功</text>
+			<text style="margin-bottom: 40rpx; font-size: 40rpx; margin-bottom: 20rpx;">如果后续有礼物的使用情况、照片可以在留言哦
+			</text>
+			<up-button type="success" class="admitButton1" style="height:70rpx;" @click="handleReceive">好的</up-button>
+		</view>
+	</up-popup>
+	<!-- 小助手删除礼物弹窗 -->
+	<up-popup :show="showDeletePopup" mode="center">
+		<view class="popSuccess">
+			<text style="font-weight: bold; font-size: 55rpx; margin-bottom: 35rpx;"><uni-icons type="help"
+					color="#5CC9CA" size="28" />&nbsp;&nbsp;确认删除</text>
+			<text style="margin-bottom: 40rpx; font-size: 40rpx; margin-bottom: 20rpx;">点击确认真正删除礼物
+			</text>
+			<view class="buttonRow">
+				<up-button class="admitButton" @click="closeDeletePopup">取消</up-button>
+				<up-button type="error" class="admitButton" @click="handleDelete">确认</up-button>
+			</view>
+		</view>
+	</up-popup>
+	<!-- 帮我付链接过期弹窗 -->
+	<up-popup :show="showExpirePopup" mode="center">
+		<view class="popSuccess">
+			<text style="font-weight: bold; font-size: 55rpx; margin-bottom: 35rpx;"><uni-icons type="refresh"
+					color="#5CC9CA" size="28" />&nbsp;&nbsp;链接过期</text>
+			<text style="margin-bottom: 40rpx; font-size: 40rpx; margin-bottom: 20rpx;">支付链接更新中，请稍候.....
+			</text>
+			<up-button type="success" class="admitButton1" style="height:70rpx;"
+				@click="closeExpirePopup">好的</up-button>
+		</view>
+	</up-popup>
+	<!-- 底部认领按钮 -->
+	<view class="buttonContainer">
+		<view v-if="isAdmin">
+			<!-- 小助手留言区 -->
+			<view style="display: flex; flex-direction: row; margin-bottom: 10rpx;">
+				<textarea
+					style="width:min(730rpx, calc(100% - 120rpx)); font-size: 30rpx; padding: 10rpx; border: solid 1px lightgrey; border-radius: 10rpx;"
+					placeholder-style="font-size: 30rpx;" v-model="comment" placeholder="请输入留言" auto-height
+					@confirm="submit"></textarea>
+				<up-button v-if="this.comment" type="primary" style="width:100rpx; height: 62rpx; margin-left: 20rpx;"
+					@click="submit">发送</up-button>
+			</view>
+			<up-upload v-if="this.comment" :fileList="fileList1" name="1" @afterRead="afterRead" @delete="deletePic"
+				:maxCount="1" :previewFullImage="true"></up-upload>
+		</view>
+		<view v-else>
+			<!-- 普通用户界面 -->
+			<!-- 礼物未认领状态 -->
+			<view v-if="gift.status == 0">
+				<view v-if="gift.url_status == 0">
+					<up-button type="primary" disabled>我要赠送</up-button>
+				</view>
+				<view v-else>
+					<up-button type="primary" @click="openAdmitPopup">我要赠送</up-button>
+				</view>
+			</view>
+			<view v-else>
+				<view v-if="this.is_claim">
+					<!-- 礼物已被认领 -->
+					<!-- 用户未付款 -->
+					<view v-if="gift.url_status == 1">
+						<uni-link :href="gift.commodity_url" showUnderLine="false">
+							<up-button type="success">跳转付款</up-button>
+						</uni-link>
+					</view>
+					<!-- 帮我付链接过期 -->
+					<view v-else-if="gift.url_status == 0">
+						<up-button type="success" disabled>跳转付款</up-button>
+					</view>
+					<!-- 已付款，评论区 -->
+					<view v-else-if="gift.url_status == 2" style="display: flex; flex-direction: row;">
+						<textarea
+							style="width:calc(100% - 120rpx); font-size: 30rpx; padding: 10rpx; border: solid 1px lightgrey; border-radius: 10rpx;"
+							placeholder-style="font-size: 30rpx;" v-model="comment" placeholder="可以在这里留下你想告诉我们的话～"
+							auto-height @confirm="submit"></textarea>
+						<up-button v-if="this.comment" type="primary"
+							style="width:100rpx; height: 62rpx; margin-left: 20rpx;" @click="submit">发送</up-button>
+					</view>
+				</view>
+				<!-- 非认领人不显示任何操作按钮 -->
+				<view v-else></view>
+			</view>
+		</view>
+	</view>
+	<!-- 描述、进度、留言 -->
+	<up-sticky customNavHeight="0">
+		<view class="uni-padding-wrap">
+			<uni-segmented-control :current="current" :values="items" styleType="text" activeColor="#5CC9CA"
+				@clickItem="onClickItem" />
+		</view>
+	</up-sticky>
+	<!-- 描述界面 -->
+	<view class="choice" v-if="current === 0">
+		<!-- 小助手删除礼物按钮 -->
+		<view v-if="isAdmin && (gift.status == 0 || gift.status == 1)"
+			style="width:600rpx; margin:30rpx; margin-left:auto; margin-right:auto;">
+			<up-button type="error" @click="openDeletePopup">删除礼物</up-button>
+		</view>
+		<!-- 小助手修改礼物按钮 -->
+		<view v-if="isAdmin" style="width:600rpx; margin:30rpx; margin-left:auto; margin-right:auto;">
+			<navigator :url="`/pages/gift/update?id=${gift.id}`">
+				<up-button type="success">修改礼物</up-button>
+			</navigator>
+		</view>
+		<image :src="gift.cover_url" mode="aspectFit" class="img"></image>
+		<!-- 小助手收货按钮 -->
+		<view v-if="gift.status == 3 && isAdmin"
+			style="width:400rpx; margin:30rpx; margin-left:auto; margin-right:auto;">
+			<up-button type="primary" @click="openReceivePopup1">签收礼物</up-button>
+		</view>
+		<view v-else-if="gift.status == 4 && isAdmin"
+			style="width:400rpx; margin:30rpx; margin-left:auto; margin-right:auto;">
+			<up-button type="primary" disabled>已收货</up-button>
+		</view>
+		<text class="title">礼物id：<text class="data">{{gift.id}}</text></text>
+		<!-- <text class="title">订单编号：<text class="data">{{gift.order_id}}</text></text> -->
+		<text class="title">礼物名称：<text class="data">{{gift.title}}</text></text>
+		<text class="title">发布时间：<text class="data">{{gift.create_time}}</text></text>
+		<text class="title">发布人：<text class="data">实务学堂</text></text>
+		<text class="title">所需数量：<text class="data">{{gift.num}}</text></text>
+		<text v-if="gift.status != 0" class="title">赠送人：<text class="data">{{gift.donor}}</text></text>
+		<text class="title">
+			已赠送数量：<text v-if="gift.status != 0" class="data">{{gift.num}}</text>
+			<text v-else-if="gift.status == 0" class="data">0</text>
+		</text>
+		<text class="title">参考价：
+			<text class="data">¥ {{gift.price}}</text>
+			<!-- <uni-link v-if="gift.url_type == 1" :href="gift.commodity_url" text="跳转商品链接" style="margin-left: 50rpx;"
+				color="#009AFF"></uni-link>
+			<view v-else-if="gift.url_type == 0" @click="copyUrl()"
+				style="margin-left: 30rpx; font-size: 25rpx; color: #009AFF; cursor: pointer; display: inline; text-decoration: underline;">
+				复制链接（要进入淘宝打开哦～）
+			</view> -->
+			<!-- <view @click="copyUrl()"
+				style="margin-left: 30rpx; font-size: 25rpx; color: #009AFF; cursor: pointer; display: inline; text-decoration: underline;">
+				复制链接（要进入淘宝打开哦～）
+			</view> -->
+		</text>
+		<text class="title">详情：<text class="data" style="justify-content: space-between;">{{gift.desc}}</text></text>
+		<!-- <text selectable>{{gift.cover_url}}</text> -->
+		<!-- <view>gift.status = {{gift.status}}</view> -->
+		<!-- <view>gift.url_status = {{gift.url_status}}</view> -->
+		<!-- <view>this.is_claim = {{this.is_claim}}</view>
+		<view>gift.is_claim = {{gift.is_claim}}</view> -->
+		<!-- <text selectable>{{gift.desc_url}}</text> -->
+		<view style="height:500rpx; width:100%; margin-top: 30rpx; margin-bottom: 300rpx;">
+			<view v-if="gift.desc_url.length == 1" v-for="(url, index) in gift.desc_url" :key="index"
+				style="height:100%;">
+				<image :src="url" style="height:100%; margin-left: auto; margin-right: auto;" mode="aspectFit" />
+				<!-- <text style="display: block; text-align: center; color: red; font-size: 24rpx;">
+					URL: {{ url }}
+				</text> -->
+			</view>
+			<swiper v-else indicator-dots circular indicator-color="rgba(91,201,202,0.5)"
+				indicator-active-color="rgba(91,201,202,0.9)" autoplay style="height:500rpx;">
+				<swiper-item v-for="(url, index) in gift.desc_url" :key="index">
+					<image :src="url" style="height:100%; margin-left: auto; margin-right: auto;" mode="aspectFit">
+					</image>
+				</swiper-item>
+			</swiper>
+		</view>
+	</view>
+	<!-- 进度界面 -->
+	<view class="choice" v-if="current === 1">
+		<view style="margin-bottom: 800rpx;">
+			<view style="color: #afafaf; font-size: 25rpx; margin: 45rpx 30rpx;">说明：礼物赠送进度通过淘宝API调取，与订单实际状态一致
+			</view>
+			<view v-if="this.progressLength >= 3">
+				<view class="tab1">
+					<uni-icons type="smallcircle-filled" size="25" color="#5CC9CA"></uni-icons>
+					<view style="font-size: 32rpx; margin-left: 45rpx;">
+						已签收&nbsp;&nbsp;&nbsp;&nbsp;{{this.progress[2].create_time}}
+					</view>
+				</view>
+				<view class="tab2">
+					<view class="vertical-line"></view>
+					<view class="word">运营人员已确认签收</view>
+				</view>
+			</view>
+			<view v-if="this.progressLength >= 2">
+				<view class="tab1">
+					<uni-icons type="smallcircle-filled" size="25" color="#5CC9CA"></uni-icons>
+					<view style="font-size: 32rpx; margin-left: 45rpx;">
+						运输中&nbsp;&nbsp;&nbsp;&nbsp;{{this.progress[1].create_time}}
+					</view>
+				</view>
+				<view class="tab2">
+					<view class="vertical-line"></view>
+					<view class="word">包裹已在途中</view>
+				</view>
+			</view>
+			<view v-if="this.progressLength >= 1">
+				<view class="tab1">
+					<uni-icons type="smallcircle-filled" size="25" color="#5CC9CA"></uni-icons>
+					<view style="font-size: 32rpx; margin-left: 45rpx;">
+						已赠送&nbsp;&nbsp;&nbsp;&nbsp;{{this.progress[0].create_time}}
+					</view>
+				</view>
+				<view class="tab2">
+					<view class="word" style="margin-left: 86rpx;">商品已经下单</view>
+				</view>
+			</view>
+		</view>
+	</view>
+	<!-- 留言界面 -->
+	<view class="choice" v-if="current === 2">
+		<view v-if="commentCount===0">
+			<up-empty mode="comment" icon="http://cdn.uviewui.com/uview/empty/comment.png" />
+		</view>
+		<view v-for="(comment, index) in commentList" :key="index" style="margin-top: 15px;">
+			<view class="message">
+				<up-avatar :src="comment.avatar_url"></up-avatar>
+				<view class="middle">
+					<view class="middleUp">
+						<text style="font-weight: bold; font-size: 30rpx;">{{comment.nick_name}}
+						</text>
+					</view>
+					<text style="font-size: 25rpx;">{{comment.content}}</text>
+					<image v-if="comment.image_url" :src="comment.image_url"
+						style="height: 350rpx; margin-top:20rpx; margin-left:-90rpx;" mode="aspectFit">
+					</image>
+					<text class="time">{{comment.create_time}}</text>
+				</view>
+			</view>
+		</view>
+		<up-loadmore :status="status" :loading-text="loadingText" :loadmore-text="loadmoreText"
+			:nomore-text="nomoreText" :style="{ 'margin-bottom': status === 'nomore' ? '150px' : '0' }" />
+	</view>
+</template>
+
+<script>
+	import giftAPI from '@/utils/services/gift.js';
+	import commentAPI from '@/utils/services/comment.js';
+	import claimAPI from '@/utils/services/claim.js';
+	import loginAPI from '@/utils/login.js';
+	import shareAPI from '@/utils/share.js';
+
+	export default {
+		data() {
+			return {
+				commentCount: 0,
+				showAdmitPopup: false,
+				//showSuccessPopup: false,
+				showReceivePopup1: false,
+				showReceivePopup2: false,
+				showDeletePopup: false,
+				showExpirePopup: false,
+				is_claim: false,
+				current: 0,
+				status: 'loadmore',
+				loadingText: '加载中',
+				loadmoreText: '加载更多',
+				nomoreText: ' ',
+				items: ['描述', '进度', '留言'],
+				gift: {
+					num: 0
+				},
+				commentList: [],
+				form: {
+					claim: {
+						gift_id: 0,
+						nick_name: uni.getStorageSync("NICK_NAME"),
+						phone: uni.getStorageSync("PHONE"),
+						num: 0,
+						name: uni.getStorageSync("NAME"),
+						anonymity: false,
+					},
+				},
+				comment: '',
+				id: 0,
+				pageNum: 0,
+				pageSize: 10,
+				isAdmin: uni.getStorageSync("IS_ADMIN"),
+				fileList1: [],//image_url
+				image_url: '',
+				progress: [],
+				progressLength: 0
+			}
+		},
+		onReachBottom() {
+			this.status = 'loading';
+			this.getComment(this.id);
+			if ((this.pageNum * this.pageSize) >= this.commentCount) {
+				this.status = 'nomore';
+			} else {
+				this.status = 'loadmore';
+			}
+		},
+		async onLoad(option) {
+			if (!uni.getStorageSync('TOKEN')) {
+				loginAPI.login();
+			}
+			const { id, typ } = option;
+			this.id = parseInt(id);
+			if (typ == 1) {
+				this.current = 2;
+				this.getComment(id);
+			}
+			await this.getGiftDetail(id);
+			await this.getGiftProgress(id);
+			await shareAPI.initWeixinShareConfig({
+				title: '实务学堂礼物墙｜来给我们送礼物吧',
+				desc: this.gift.title,
+				imageUrl: this.gift.cover_url,
+			});
+		},
+		methods: {
+			check() {
+				return this.form.claim.nick_name && this.form.claim.phone;
+			},
+			validatePhoneNumber(phone) {
+				const reg = /^1[3-9]\d{9}$/;
+				return reg.test(phone);
+			},
+			async handleClick() {
+				if (this.check() && this.validatePhoneNumber(this.form.claim.phone)) {
+					//提交表单
+					this.form.claim.gift_id = this.id;
+					uni.setStorageSync("NICK_NAME", this.form.claim.nick_name);
+					uni.setStorageSync("PHONE", this.form.claim.phone);
+					uni.setStorageSync("NAME", this.form.claim.name);
+					let claimString = JSON.stringify(this.form.claim);
+					const res = await claimAPI.claim(claimString);
+					if (res.code == 20000) {
+						window.location.href = this.gift.commodity_url;
+						// this.closeAdmitPopup();
+						// this.openSuccessPopup();
+					}
+				} else if (!this.form.claim.nick_name) {
+					uni.$u.toast('请填写昵称');
+				} else if (!this.form.claim.phone) {
+					uni.$u.toast('请填写电话号码');
+					// } else if (!this.form.claim.name) {
+					// 	uni.$u.toast('请填写姓名');
+				} else if (!this.validatePhoneNumber(this.form.claim.phone)) {
+					uni.$u.toast('请填写有效的电话号码');
+				}
+			},
+			async handleConfirm() {
+				this.closeReceivePopup1();
+				const res = await claimAPI.receiveGift(this.id);
+				if (res.code == 20000) {
+					this.openReceivePopup2();
+				}
+			},
+			handleReceive() {
+				this.closeReceivePopup2();
+				uni.reLaunch({
+					url: '/pages/gift/detail'//刷新
+				});
+			},
+			async handleDelete() {
+				this.closeDeletePopup();
+				const res = await giftAPI.deleteGift(this.id);
+				if (res.code == 20000) {
+					uni.$u.toast('礼物删除成功');
+					uni.redirectTo({
+						url: '/pages/index/index'
+					});
+				} else {
+					uni.$u.toast('礼物删除失败');
+				}
+			},
+			copyAddress() {
+				uni.setClipboardData({
+					data: '联系人：实务学堂\n电话：13392486840\n收件地址：广州市海珠区华洲街道小洲村瀛贤二街44号（实务学堂空间）',
+					success: () => {
+						uni.showToast({
+							title: '地址复制成功'
+						});
+					},
+					fail: (err) => {
+						uni.showToast({
+							title: '地址复制失败'
+						});
+						console.error('复制失败:', err);
+					}
+				});
+			},
+			copyUrl() {
+				uni.setClipboardData({
+					data: this.gift.commodity_url,
+					success: () => {
+						uni.showToast({
+							title: '链接复制成功'
+						});
+					},
+					fail: (err) => {
+						uni.showToast({
+							title: '链接复制失败'
+						});
+						console.error('复制失败:', err);
+					}
+				});
+			},
+			async getGiftDetail(id) {
+				let res = await giftAPI.getGiftDetail(id);
+				if (res.code == 20000) {
+					this.gift = res.data;
+					console.log(this.gift);
+					console.log(res.data);
+					this.gift.desc_url = this.gift.desc_url.split(',').map(url => url.replace(/^blob:/, ''));
+					this.form.claim.num = res.data.num;
+					this.is_claim = res.data.is_claim;
+					if ((this.gift.url_status == 0 && this.is_claim) || (this.gift.url_status == 0 && this.gift.status == 0)) {
+						this.showExpirePopup = true;
+					}
+				} else if (res.code == 40001) {
+					loginAPI.login();
+					uni.redirectTo({
+						url: '/pages/detail/detail?id=' + id
+					});
+				}
+			},
+			async getGiftProgress(id) {
+				let res = await giftAPI.getGiftProgress(id);
+				if (res.code == 20000) {
+					this.progress = res.data;
+					this.progressLength = this.progress.length;
+				}
+			},
+			async getComment(id) {
+				this.pageNum += 1;
+				let res = await commentAPI.getComment(id, this.pageNum, this.pageSize);
+				if (!res.data.list[0]) {
+					if (this.pageNum === 1) {
+						this.commentCount = 0;
+					}
+				} else {
+					this.commentCount = res.data.total_count;
+					this.commentList = res.data.list;
+				}
+			},
+			onClickItem(e) {
+				if (e.currentIndex == 1) {
+					this.getComment(this.id);
+				}
+				this.current = e.currentIndex;
+			},
+			// 删除图片
+			deletePic(event) {
+				this[`fileList${event.name}`].splice(event.index, 1);
+				this.imageUrl = '';
+			},
+			// 新增图片
+			async afterRead(event) {
+				// 当设置 mutiple 为 true 时, file 为数组格式，否则为对象格式
+				let lists = [].concat(event.file);
+				let fileListLen = this[`fileList${event.name}`].length;
+				lists.map((item) => {
+					this[`fileList${event.name}`].push({
+						...item,
+						status: 'uploading',
+						message: '上传中'
+					})
+				})
+				for (let i = 0; i < lists.length; i++) {
+					const result = await this.uploadFilePromise(lists[i].url, event.name)
+					let item = this[`fileList${event.name}`][fileListLen];
+					this[`fileList${event.name}`].splice(fileListLen, 1, Object.assign(item, {
+						status: 'success',
+						message: '',
+						url: result
+					}))
+					fileListLen++;
+				}
+			},
+			uploadFilePromise(url, name) {
+				return new Promise((resolve, reject) => {
+					let a = uni.uploadFile({
+						url: 'https://gift.kidolab.club/api/pub/upload/cover',
+						filePath: url,
+						name: 'file',
+						header: {
+							//'content-type': 'multipart/form-data'
+						},
+						formData: {
+							'type': 'image'
+						},
+						success: (res) => {
+							setTimeout(() => {
+								resolve(res.data.data);
+							}, 1000)
+							let data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+							if (data.code == 20000) {
+								this.image_url = data.data;
+							} else {
+								uni.$u.toast('图片上传失败');
+								this.fileList1 = [];
+							}
+						},
+						fail: err => {
+							reject(err)
+							uni.$u.toast('图片上传失败');
+							this.fileList1 = [];
+						}
+					});
+				})
+			},
+			openAdmitPopup() {
+				this.showAdmitPopup = true;
+			},
+			closeAdmitPopup() {
+				this.showAdmitPopup = false;
+			},
+			// openSuccessPopup() {
+			// 	this.showSuccessPopup = true;
+			// },
+			// closeSuccessPopup() {
+			// 	this.showSuccessPopup = false;
+			// },
+			openReceivePopup1() {
+				this.showReceivePopup1 = true;
+			},
+			closeReceivePopup1() {
+				this.showReceivePopup1 = false;
+			},
+			openReceivePopup2() {
+				this.showReceivePopup2 = true;
+			},
+			closeReceivePopup2() {
+				this.showReceivePopup2 = false;
+			},
+			openDeletePopup() {
+				this.showDeletePopup = true;
+			},
+			closeDeletePopup() {
+				this.showDeletePopup = false;
+			},
+			openExpirePopup() {
+				this.showExpirePopup = true;
+			},
+			closeExpirePopup() {
+				this.showExpirePopup = false;
+			},
+			async submit() {
+				if (this.comment) {
+					let res = await commentAPI.comment(this.id, this.comment, this.image_url);
+					if (res.code != 20000) {
+						uni.$u.toast(res.message);
+					} else {
+						this.image_url = '';
+						this.fileList1 = [];
+						this.comment = '';
+						this.commentList = [];
+						this.pageNum = 0;
+						await this.getComment(this.id);
+						uni.showToast({
+							title: '评论已发布'
+						});
+						this.current = 2;
+					}
+				} else {
+					uni.$u.toast('评论不能为空');
+				}
+			},
+			checkboxChange() {
+				this.form.claim.anonymity = !this.form.claim.anonymity;
+			}
+		}
+	}
+</script>
+
+<style lang="scss" scoped>
+	.uni-padding-wrap {
+		background: white;
+	}
+
+	.choice {
+		background: white;
+		padding-top: 10rpx;
+		padding-left: 50rpx;
+		padding-right: 50rpx;
+		padding-bottom: 50rpx;
+		overflow-y: auto;
+		height: 100%;
+
+		.img {
+			height: 400rpx;
+			margin-left: auto;
+			margin-right: auto;
+		}
+
+		.title {
+			margin-top: 30rpx;
+			font-weight: bold;
+
+			.data {
+				font-weight: normal;
+			}
+		}
+
+		.tab1 {
+			display: flex;
+			flex-direction: row;
+			width: 100%;
+			padding-left: 10rpx;
+		}
+
+		.tab2 {
+			display: flex;
+			flex-direction: row;
+			width: 100%;
+			padding-left: 30rpx;
+			padding-top: 10rpx;
+			padding-bottom: 10rpx;
+
+			.vertical-line {
+				height: 120rpx;
+				border-left: 3px solid #afafaf;
+			}
+
+			.word {
+				color: #afafaf;
+				margin-left: 80rpx;
+			}
+		}
+	}
+
+	.buttonContainer {
+		position: fixed;
+		bottom: 0;
+		width: min(450px, 100%);
+		z-index: 1000;
+		padding: 30rpx;
+		padding-top: 0;
+		background: white;
+	}
+
+	.popAdmin {
+		overflow-y: auto;
+		width: 700rpx;
+		height: 1100rpx;
+		display: flex;
+		padding: 40rpx;
+		flex-direction: column;
+		justify-content: center;
+		border: 2px solid #009AFF;
+
+		.buttonRow {
+			display: flex;
+			flex-direction: row;
+			margin-top: 20rpx;
+
+			.admitButton {
+				font-size: 25rpx;
+				width: 230rpx;
+				height: 70rpx;
+				margin-left: 30rpx;
+				margin-right: 30rpx;
+			}
+		}
+	}
+
+	.popSuccess {
+		overflow-y: auto;
+		width: 600rpx;
+		height: 550rpx;
+		display: flex;
+		padding: 25px;
+		flex-direction: column;
+		justify-content: center;
+
+		.admitButton1 {
+			font-size: 25rpx;
+			width: 150rpx;
+			height: 40rpx;
+			margin-left: auto;
+			margin-right: auto;
+			margin-top: 40rpx;
+		}
+
+		.buttonRow {
+			display: flex;
+			flex-direction: row;
+			margin-top: 20rpx;
+
+			.admitButton {
+				font-size: 25rpx;
+				width: 200rpx;
+				height: 60rpx;
+				margin-left: 30rpx;
+				margin-right: 30rpx;
+			}
+		}
+	}
+
+	.message {
+		padding-bottom: 30rpx;
+		margin-bottom: 15rpx;
+		width: 95%;
+		display: flex;
+		flex-direction: row;
+		border-bottom: 1px solid lightgray;
+		margin-left: auto;
+		margin-right: auto;
+
+		.middle {
+			padding-left: 10px;
+			width: 75%;
+
+			.middleUp {
+				margin-bottom: 10px;
+				margin-top: 5rpx;
+			}
+
+			.time {
+				font-weight: normal;
+				font-size: 18rpx;
+				color: gray;
+				margin-top: 15rpx;
+			}
+		}
+	}
+</style>

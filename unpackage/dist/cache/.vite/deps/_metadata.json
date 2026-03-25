@@ -1,0 +1,15 @@
+{
+  "hash": "31028c5e",
+  "configHash": "43a42fb8",
+  "lockfileHash": "c95e11c6",
+  "browserHash": "170d3601",
+  "optimized": {
+    "weixin-js-sdk": {
+      "src": "../../../../../node_modules/weixin-js-sdk/index.js",
+      "file": "weixin-js-sdk.js",
+      "fileHash": "41ffa651",
+      "needsInterop": true
+    }
+  },
+  "chunks": {}
+}
